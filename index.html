@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розклад і дедлайни — прототип</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: #f4f5f8;
+  color: #1c2230;
+}
+.app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 76px; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #1f3a5f;
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+}
+.topbar h1 { margin: 0; font-size: 19px; font-weight: 700; }
+.topbar .sub { font-size: 13px; opacity: .8; margin-top: 2px; }
+.back {
+  border: none;
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.content { padding: 14px 16px; }
+.section-title {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #6a7387;
+  margin: 18px 0 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-title:first-child { margin-top: 4px; }
+.link {
+  border: none;
+  background: none;
+  color: #2563c9;
+  font-size: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.08);
+}
+.lesson { display: flex; gap: 12px; align-items: flex-start; }
+.lesson .time { min-width: 54px; font-size: 14px; color: #6a7387; line-height: 1.35; }
+.lesson .time b { color: #1c2230; font-size: 15px; display: block; }
+.lesson .info { flex: 1; min-width: 0; }
+.lesson .name { font-weight: 600; font-size: 15px; }
+.lesson .meta { font-size: 13px; color: #6a7387; margin-top: 3px; }
+.lesson.next { border-left: 4px solid #2563c9; }
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #e7eefb;
+  color: #2563c9;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.deadline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.deadline .info { flex: 1; min-width: 0; }
+.deadline .subject, .deadline .title, .deadline .date { display: block; }
+.deadline .subject { font-size: 12px; color: #6a7387; }
+.deadline .title { font-weight: 600; font-size: 15px; margin: 2px 0; }
+.deadline .date { font-size: 13px; color: #6a7387; }
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 10px;
+  white-space: nowrap;
+  background: #eef0f4;
+  color: #3d4659;
+}
+.badge.soon { background: #fde7e7; color: #b42318; }
+.badge.mid { background: #fff3dc; color: #a15c07; }
+.badge.done { background: #e3f5e9; color: #1d7a3e; }
+.deadline.is-done .title { text-decoration: line-through; color: #8a92a3; }
+.days {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.days button {
+  flex: 1;
+  padding: 10px 0;
+  border: 1px solid #d5dae4;
+  background: #fff;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #1c2230;
+}
+.days button.active { background: #1f3a5f; border-color: #1f3a5f; color: #fff; font-weight: 700; }
+.days button .today-mark { display: block; font-size: 10px; opacity: .75; }
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+}
+.chips button {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 18px;
+  border: 1px solid #d5dae4;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  color: #1c2230;
+}
+.chips button.active { background: #2563c9; border-color: #2563c9; color: #fff; }
+.empty { color: #6a7387; font-size: 14px; padding: 10px 0; }
+.hero {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.08);
+}
+.hero .subject { font-size: 13px; color: #6a7387; display: flex; align-items: center; gap: 8px; }
+.hero h2 { margin: 6px 0 10px; font-size: 20px; }
+.kv { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #eef0f4; font-size: 15px; }
+.kv span:first-child { color: #6a7387; }
+.desc { font-size: 15px; line-height: 1.45; margin: 0; }
+.btn {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.btn.primary { background: #2563c9; color: #fff; }
+.btn.secondary { background: #fff; color: #2563c9; border: 1px solid #2563c9; }
+.btn.done { background: #e3f5e9; color: #1d7a3e; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  background: #1c2230;
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  max-width: 90%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+.note { font-size: 12px; color: #8a92a3; text-align: center; margin: 18px 0 6px; }
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #dfe3ea;
+  display: flex;
+  justify-content: center;
+  z-index: 10;
+}
+nav .inner { display: flex; width: 100%; max-width: 480px; }
+nav button {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 10px 4px 12px;
+  font-size: 13px;
+  color: #6a7387;
+  cursor: pointer;
+}
+nav button .ico { display: block; font-size: 20px; line-height: 1.2; }
+nav button.active { color: #2563c9; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar"></header>
+  <main class="content" id="view"></main>
+  <p class="note">Прототип. Усі пари, завдання й аудиторії вигадані.</p>
+</div>
+<nav>
+  <div class="inner">
+    <button data-route="today"><span class="ico">&#9679;</span>Сьогодні</button>
+    <button data-route="schedule"><span class="ico">&#9636;</span>Розклад</button>
+    <button data-route="deadlines"><span class="ico">&#9873;</span>Дедлайни</button>
+  </div>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUBJECTS = {
+  math: { name: 'Вища математика', short: 'Математика', color: '#e0583b' },
+  prog: { name: 'Програмування (C#)', short: 'Програмування', color: '#2563c9' },
+  db: { name: 'Бази даних', short: 'Бази даних', color: '#7a4fd1' },
+  eng: { name: 'Англійська мова', short: 'Англійська', color: '#1d8a5b' },
+  ai: { name: 'Основи AI', short: 'Основи AI', color: '#c2417e' },
+  net: { name: "Комп'ютерні мережі", short: 'Мережі', color: '#b7791f' }
+};
+
+const SLOTS = {
+  1: ['08:30', '09:50'],
+  2: ['10:10', '11:30'],
+  3: ['11:50', '13:10'],
+  4: ['13:30', '14:50']
+};
+
+const SCHEDULE = {
+  1: [
+    { slot: 1, subject: 'math', type: 'Лекція', place: 'ауд. 305' },
+    { slot: 2, subject: 'prog', type: 'Лабораторна', place: 'ауд. 214' },
+    { slot: 3, subject: 'eng', type: 'Практика', place: 'ауд. 118' }
+  ],
+  2: [
+    { slot: 2, subject: 'db', type: 'Лекція', place: 'онлайн' },
+    { slot: 3, subject: 'db', type: 'Практика', place: 'ауд. 220' },
+    { slot: 4, subject: 'ai', type: 'Лекція', place: 'ауд. 305' }
+  ],
+  3: [
+    { slot: 1, subject: 'net', type: 'Лекція', place: 'ауд. 410' },
+    { slot: 2, subject: 'math', type: 'Практика', place: 'ауд. 207' },
+    { slot: 3, subject: 'prog', type: 'Лекція', place: 'онлайн' }
+  ],
+  4: [
+    { slot: 2, subject: 'ai', type: 'Практика', place: 'ауд. 214' },
+    { slot: 3, subject: 'net', type: 'Лабораторна', place: 'ауд. 412' },
+    { slot: 4, subject: 'eng', type: 'Практика', place: 'ауд. 118' }
+  ],
+  5: [
+    { slot: 1, subject: 'prog', type: 'Лабораторна', place: 'ауд. 214' },
+    { slot: 2, subject: 'math', type: 'Лекція', place: 'ауд. 305' }
+  ]
+};
+
+const TASKS = [
+  { id: 1, subject: 'prog', title: 'Лабораторна №6: LINQ-запити', offset: 1, time: '18:00', how: 'Завантажити архів із проєктом на навчальну платформу', desc: 'Написати 8 запитів LINQ до колекції «Бібліотека» і показати результат у консолі.' },
+  { id: 2, subject: 'ai', title: 'Завдання 8–9: прототипи', offset: 3, time: '23:59', how: 'Документ + посилання на прототипи', desc: 'ТЗ, прототип, список багів і план юзабіліті-тесту.' },
+  { id: 3, subject: 'db', title: 'Практична №4: нормалізація', offset: 4, time: '23:59', how: 'PDF зі схемою бази', desc: 'Привести таблиці «Замовлення» до 3НФ і намалювати ER-діаграму.' },
+  { id: 4, subject: 'math', title: 'Індивідуальне завдання №3: інтеграли', offset: 5, time: '23:59', how: 'Фото розв\'язків одним PDF', desc: 'Варіант за номером у списку групи, 10 інтегралів.' },
+  { id: 5, subject: 'eng', title: 'Есе «My future profession»', offset: 6, time: '23:59', how: 'Текстовий файл, 200–250 слів', desc: 'Описати професію, якою хочете займатися, і чому.' },
+  { id: 6, subject: 'math', title: 'Контрольна робота: ряди', offset: 9, time: '10:10', how: 'Письмово, ауд. 207', desc: 'Збіжність рядів, ознаки Даламбера і Коші. Можна мати аркуш формул.' },
+  { id: 7, subject: 'net', title: 'Звіт з лабораторної №5', offset: 12, time: '23:59', how: 'PDF зі скриншотами налаштувань', desc: 'Налаштування VLAN у симуляторі мережі, відповіді на контрольні питання.' },
+  { id: 8, subject: 'eng', title: 'Тест Unit 4', offset: -1, time: '12:00', how: 'Онлайн-тест', desc: 'Лексика та граматика Unit 4.', done: true }
+];
+
+const WEEKDAYS = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', "п'ятниця", 'субота'];
+const WD_SHORT = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+TASKS.forEach(t => {
+  const d = new Date(today);
+  d.setDate(d.getDate() + t.offset);
+  t.date = d;
+  t.done = !!t.done;
+  t.remind = false;
+});
+
+const state = {
+  day: today.getDay() >= 1 && today.getDay() <= 5 ? today.getDay() : 1,
+  filter: 'all',
+  lastList: 'today'
+};
+
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}
+
+function fmtDate(d) {
+  return WD_SHORT[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
+
+function badge(t) {
+  if (t.done) return '<span class="badge done">Виконано</span>';
+  const n = t.offset;
+  if (n < 0) return '<span class="badge soon">Прострочено</span>';
+  if (n === 0) return '<span class="badge soon">Сьогодні</span>';
+  if (n === 1) return '<span class="badge soon">Завтра</span>';
+  const cls = n <= 3 ? 'mid' : '';
+  return '<span class="badge ' + cls + '">через ' + n + ' ' + plural(n, 'день', 'дні', 'днів') + '</span>';
+}
+
+function deadlineCard(t) {
+  const s = SUBJECTS[t.subject];
+  return '<button class="card deadline' + (t.done ? ' is-done' : '') + '" data-task="' + t.id + '">' +
+    '<span class="dot" style="background:' + s.color + '"></span>' +
+    '<span class="info"><span class="subject">' + s.name + '</span>' +
+    '<span class="title">' + t.title + '</span>' +
+    '<span class="date">до ' + fmtDate(t.date) + ', ' + t.time + '</span></span>' +
+    badge(t) + '</button>';
+}
+
+function lessonCard(l, mark) {
+  const s = SUBJECTS[l.subject];
+  return '<div class="card lesson' + (mark ? ' next' : '') + '">' +
+    '<div class="time"><b>' + SLOTS[l.slot][0] + '</b>' + SLOTS[l.slot][1] + '</div>' +
+    '<div class="info"><div class="name">' + s.name + (mark ? '<span class="tag">' + mark + '</span>' : '') + '</div>' +
+    '<div class="meta">' + l.slot + ' пара · ' + l.type + ' · ' + l.place + '</div></div></div>';
+}
+
+function activeSorted() {
+  return TASKS.filter(t => !t.done).sort((a, b) => a.offset - b.offset);
+}
+
+function setTopbar(title, sub, withBack) {
+  document.getElementById('topbar').innerHTML =
+    (withBack ? '<button class="back" id="back">&#8592; Назад</button>' : '') +
+    '<div><h1>' + title + '</h1>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
+  if (withBack) document.getElementById('back').addEventListener('click', goBack);
+}
+
+function renderToday() {
+  const wd = today.getDay();
+  setTopbar('Сьогодні', WEEKDAYS[wd] + ', ' + today.getDate() + ' ' + MONTHS[today.getMonth()], false);
+  const lessons = SCHEDULE[wd] || [];
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const nextIdx = lessons.findIndex(l => toMin(SLOTS[l.slot][1]) > nowMin);
+  const nextMark = nextIdx >= 0 && toMin(SLOTS[lessons[nextIdx].slot][0]) <= nowMin ? 'Зараз' : 'Далі';
+  let html = '<div class="section-title">Пари сьогодні</div>';
+  if (lessons.length === 0) {
+    html += '<div class="card empty">Сьогодні пар немає. Наступні пари — у понеділок.</div>';
+  } else {
+    html += lessons.map((l, i) => lessonCard(l, i === nextIdx ? nextMark : '')).join('');
+  }
+  html += '<div class="section-title">Найближчі дедлайни <button class="link" data-go="deadlines">Усі дедлайни &#8594;</button></div>';
+  html += activeSorted().slice(0, 3).map(deadlineCard).join('');
+  document.getElementById('view').innerHTML = html;
+}
+
+function renderSchedule() {
+  setTopbar('Розклад', 'Тиждень: пн–пт', false);
+  const todayWd = today.getDay();
+  let html = '<div class="days">';
+  for (let d = 1; d <= 5; d++) {
+    html += '<button data-day="' + d + '" class="' + (state.day === d ? 'active' : '') + '">' + WD_SHORT[d] +
+      (d === todayWd ? '<span class="today-mark">сьогодні</span>' : '') + '</button>';
+  }
+  html += '</div>';
+  const name = WEEKDAYS[state.day];
+  html += '<div class="section-title">' + name.charAt(0).toUpperCase() + name.slice(1) + '</div>';
+  html += (SCHEDULE[state.day] || []).map(l => lessonCard(l, '')).join('');
+  document.getElementById('view').innerHTML = html;
+}
+
+function renderDeadlines() {
+  setTopbar('Дедлайни', 'Від найближчого до найдальшого', false);
+  let html = '<div class="chips"><button data-filter="all" class="' + (state.filter === 'all' ? 'active' : '') + '">Усі</button>';
+  Object.keys(SUBJECTS).forEach(k => {
+    html += '<button data-filter="' + k + '" class="' + (state.filter === k ? 'active' : '') + '">' + SUBJECTS[k].short + '</button>';
+  });
+  html += '</div>';
+  const match = t => state.filter === 'all' || t.subject === state.filter;
+  const active = activeSorted().filter(match);
+  const done = TASKS.filter(t => t.done && match(t));
+  html += '<div class="section-title">Активні (' + active.length + ')</div>';
+  html += active.length ? active.map(deadlineCard).join('') : '<div class="empty">Активних завдань немає</div>';
+  if (done.length) {
+    html += '<div class="section-title">Виконані (' + done.length + ')</div>';
+    html += done.map(deadlineCard).join('');
+  }
+  document.getElementById('view').innerHTML = html;
+}
+
+function renderTask(id) {
+  const t = TASKS.find(x => x.id === id);
+  if (!t) { location.hash = '#deadlines'; return; }
+  const s = SUBJECTS[t.subject];
+  setTopbar('Завдання', s.name, true);
+  let left;
+  if (t.done) left = 'виконано';
+  else if (t.offset < 0) left = 'термін минув';
+  else if (t.offset === 0) left = 'сьогодні';
+  else left = t.offset + ' ' + plural(t.offset, 'день', 'дні', 'днів');
+  document.getElementById('view').innerHTML =
+    '<div class="hero"><div class="subject"><span class="dot" style="background:' + s.color + '"></span>' + s.name + '</div>' +
+    '<h2>' + t.title + '</h2>' +
+    '<div class="kv"><span>Термін</span><span>' + fmtDate(t.date) + ', ' + t.time + '</span></div>' +
+    '<div class="kv"><span>Залишилось</span><span id="left">' + left + '</span></div>' +
+    '<div class="kv"><span>Як здати</span><span style="text-align:right;max-width:60%">' + t.how + '</span></div></div>' +
+    '<div class="card"><div class="section-title" style="margin-top:0">Опис</div><p class="desc">' + t.desc + '</p></div>' +
+    '<button class="btn ' + (t.done ? 'done' : 'primary') + '" id="toggle-done">' + (t.done ? '&#10003; Виконано — повернути в активні' : 'Позначити виконаним') + '</button>' +
+    '<button class="btn secondary" id="toggle-remind">' + (t.remind ? 'Нагадування за день: увімкнено' : 'Нагадати за день до терміну') + '</button>';
+  document.getElementById('toggle-done').addEventListener('click', () => {
+    t.done = !t.done;
+    toast(t.done ? 'Завдання позначено виконаним' : 'Завдання повернуто в активні');
+    renderTask(id);
+  });
+  document.getElementById('toggle-remind').addEventListener('click', () => {
+    t.remind = !t.remind;
+    toast(t.remind ? 'Нагадування увімкнено (у прототипі сповіщення не надсилаються)' : 'Нагадування вимкнено');
+    renderTask(id);
+  });
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function goBack() {
+  if (history.length > 1 && state.cameFromApp) history.back();
+  else location.hash = '#' + state.lastList;
+}
+
+function route() {
+  const h = location.hash.replace('#', '') || 'today';
+  const [name, param] = h.split('/');
+  let tab = name;
+  if (name === 'task') {
+    renderTask(Number(param));
+    tab = state.lastList;
+  } else if (name === 'schedule') {
+    renderSchedule();
+  } else if (name === 'deadlines') {
+    state.lastList = 'deadlines';
+    renderDeadlines();
+  } else {
+    tab = 'today';
+    state.lastList = 'today';
+    renderToday();
+  }
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.route === tab));
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', e => {
+  const task = e.target.closest('[data-task]');
+  if (task) { state.cameFromApp = true; location.hash = '#task/' + task.dataset.task; return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { location.hash = '#' + go.dataset.go; return; }
+  const nav = e.target.closest('nav button');
+  if (nav) { location.hash = '#' + nav.dataset.route; return; }
+  const day = e.target.closest('[data-day]');
+  if (day) { state.day = Number(day.dataset.day); renderSchedule(); return; }
+  const f = e.target.closest('[data-filter]');
+  if (f) { state.filter = f.dataset.filter; renderDeadlines(); }
+});
+
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
